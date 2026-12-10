@@ -16,12 +16,12 @@
     "verify:brand": "node scripts/verify-brand.mjs"
   },
   "dependencies": {
-    "@astrojs/rss": "^4.0.19",
-    "@astrojs/sitemap": "^3.7.4",
-    "@astrojs/starlight": "^0.42.0",
-    "astro": "^7.2.9",
+    "@astrojs/rss": "^4.0.20",
+    "@astrojs/sitemap": "^3.7.7",
+    "@astrojs/starlight": "^0.43.2",
+    "astro": "^7.4.14",
     "astro-og-canvas": "^0.13.1",
-    "sharp": "^0.35.4",
+    "sharp": "^0.35.6",
     "starlight-llms-txt": "^0.12.0"
   }
 }
