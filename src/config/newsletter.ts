@@ -14,6 +14,31 @@
  * MUSZA byc bez ukosnika na koncu. Z ukosnikiem kazdy powrot lapie dodatkowe
  * przekierowanie 301. (przewodnikai.pl ma odwrotnie - `'always'`.)
  */
+/**
+ * Cloudflare Turnstile na formularzu zapisu - ochrona przed botami.
+ *
+ * DLACZEGO: 2026-12-15..18 lista kursu dostala ponad 300 falszywych zapisow
+ * (subscription bombing). Boty nie uzywaly formularza, tylko wysylaly POST
+ * prosto na `/sendy/subscribe` z publicznym ID listy, wiec honeypot `hp` nic
+ * nie dawal. Token Turnstile sprawdza bramka przed Sendy - Worker `sendy-gate`
+ * na trasie `lukaszpodgorski.pl/sendy/subscribe*` (zrodla w repo
+ * lukaszpodgorski.pl, `dev/workers/sendy-gate`). Ten serwis tylko dokleja token
+ * do formularza.
+ *
+ * `sitekey` jest publiczny (i tak trafia do HTML), wiec moze byc w repo. Sekret
+ * zna wylacznie Worker. Widget w panelu Cloudflare MUSI miec `kursn8n.pl` na
+ * liscie hostow, inaczej nie wyda tokenu.
+ *
+ * Pusty `sitekey` = widget sie nie renderuje i formularz dziala jak przed
+ * zmiana. Dopoki bramka wymusza token dla listy kursu, pusty klucz oznacza
+ * jednak, ze KAZDY zapis konczy sie na `/blad-zapisu`.
+ */
+export const TURNSTILE = {
+	sitekey: '',
+	/** Etykieta w statystykach Turnstile; bramka jej nie wymaga. */
+	action: 'newsletter',
+} as const;
+
 export const STRONY_POWROTU = {
 	/** Subscribe success page - po wyslaniu formularza (double opt-in: mail wyslany). */
 	poZapisie: 'https://kursn8n.pl/potwierdz-email',

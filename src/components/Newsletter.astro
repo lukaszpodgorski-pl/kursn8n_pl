@@ -21,6 +21,8 @@
  * poprzedniej wersji - Sendy identyfikuje liste po `list`, wiec zmiana
  * ktorejkolwiek z tych wartosci rozlacza zapis od listy.
  */
+import { TURNSTILE } from '../config/newsletter';
+
 const SENDY_ACTION = 'https://lukaszpodgorski.pl/sendy/subscribe';
 const SENDY_LIST = 'Si8V763FyPwNlZ36k4Wbr6Ww';
 
@@ -127,6 +129,31 @@ const BENEFITS = [
 				</span>
 			</label>
 
+			{/*
+				Turnstile: skrypt Cloudflare NIE laduje sie razem ze strona, tylko przy
+				pierwszym wejsciu w formularz (skrypt na dole pliku). Widget wstrzykuje
+				do tego kontenera ukryte pole `cf-turnstile-response`, ktore leci do
+				Sendy razem z reszta formularza i ktore sprawdza bramka `sendy-gate`.
+			*/}
+			{
+				TURNSTILE.sitekey && (
+					<>
+						<div
+							class="k-nl-ts"
+							data-turnstile
+							data-sitekey={TURNSTILE.sitekey}
+							data-action={TURNSTILE.action}
+						/>
+						<noscript>
+							<p class="k-nl-note">
+								Zapis wymaga włączonego JavaScriptu - bez niego nie da się odróżnić
+								człowieka od automatu.
+							</p>
+						</noscript>
+					</>
+				)
+			}
+
 			<p class="k-nl-note">
 				Zgodę wycofasz w każdej chwili - linkiem w stopce dowolnej wiadomości albo pisząc
 				na <a href="mailto:kontakt@lukaszpodgorski.pl">kontakt@lukaszpodgorski.pl</a>.
@@ -145,6 +172,116 @@ const BENEFITS = [
 		<input type="hidden" name="subform" value="yes" />
 	</form>
 </div>
+
+<script>
+	/**
+	 * Turnstile ladowany na zadanie.
+	 *
+	 * DLACZEGO NIE W <head>: formularz jest na stronie glownej i pod trescia, a
+	 * zapisuje sie ulamek czytelnikow. Skrypt z cudzej domeny przy kazdej
+	 * odslonie to koszt wydajnosci i prywatnosci bez zadnej korzysci, wiec
+	 * dociagamy go dopiero przy pierwszym wejsciu w formularz.
+	 *
+	 * ZASADA: ten skrypt nigdy nie blokuje wysylki na stale. Jesli Turnstile sie
+	 * nie zaladuje albo nie odpowie w `CZEKAJ_MS`, formularz wychodzi bez tokenu
+	 * i o losie zapisu decyduje bramka przed Sendy (odsyla na /blad-zapisu).
+	 * Ochrona siedzi po stronie serwera, tutaj jest wylacznie dostarczenie tokenu.
+	 */
+	interface TurnstileApi {
+		render(el: HTMLElement, opcje: Record<string, unknown>): string;
+		reset(id?: string): void;
+	}
+
+	const API = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+	const CZEKAJ_MS = 8000;
+
+	const form = document.querySelector<HTMLFormElement>('#newsletter-form');
+	const slot = form?.querySelector<HTMLElement>('[data-turnstile]');
+
+	if (form && slot) {
+		let stan: 'brak' | 'laduje' | 'gotowy' | 'awaria' = 'brak';
+		let token = '';
+		let widget: string | undefined;
+		let czeka = false;
+		let przepusc = false;
+		let submitter: HTMLElement | null = null;
+
+		const wyslij = () => {
+			if (!czeka) return;
+			czeka = false;
+			przepusc = true;
+			form.removeAttribute('aria-busy');
+			// `requestSubmit`, nie `submit()`: przycisk ma name="submit", wiec
+			// `form.submit` wskazuje na przycisk, a nie na metode formularza.
+			form.requestSubmit(submitter);
+		};
+
+		const awaria = () => {
+			stan = 'awaria';
+			wyslij();
+		};
+
+		const zaladuj = () => {
+			if (stan !== 'brak') return;
+			stan = 'laduje';
+			const skrypt = document.createElement('script');
+			skrypt.src = API;
+			skrypt.async = true;
+			skrypt.onerror = awaria;
+			skrypt.onload = () => {
+				const api = (window as unknown as { turnstile?: TurnstileApi }).turnstile;
+				if (!api) return awaria();
+				widget = api.render(slot, {
+					sitekey: slot.dataset.sitekey,
+					action: slot.dataset.action,
+					theme: 'dark',
+					size: 'flexible',
+					appearance: 'interaction-only',
+					callback: (nowy: string) => {
+						token = nowy;
+						stan = 'gotowy';
+						wyslij();
+					},
+					'expired-callback': () => {
+						token = '';
+					},
+					'error-callback': () => {
+						awaria();
+						return true;
+					},
+				});
+			};
+			document.head.append(skrypt);
+		};
+
+		form.addEventListener('focusin', zaladuj, { once: true });
+		form.addEventListener('pointerdown', zaladuj, { once: true });
+
+		form.addEventListener('submit', (zdarzenie) => {
+			if (przepusc || token || stan === 'awaria') return;
+			zdarzenie.preventDefault();
+			if (czeka) return;
+			czeka = true;
+			submitter = zdarzenie.submitter;
+			form.setAttribute('aria-busy', 'true');
+			zaladuj();
+			window.setTimeout(wyslij, CZEKAJ_MS);
+		});
+
+		// Powrot przyciskiem "wstecz" (bfcache): token jest jednorazowy i zostal
+		// juz zuzyty, wiec stary stan konczylby sie odrzuceniem przez bramke.
+		window.addEventListener('pageshow', (zdarzenie) => {
+			if (!zdarzenie.persisted) return;
+			przepusc = false;
+			token = '';
+			const api = (window as unknown as { turnstile?: TurnstileApi }).turnstile;
+			if (api && widget) {
+				stan = 'laduje';
+				api.reset(widget);
+			}
+		});
+	}
+</script>
 
 <style>
 	.k-nl {
@@ -444,6 +581,12 @@ const BENEFITS = [
 
 	.k-nl-hp {
 		display: none;
+	}
+
+	/* Kontener Turnstile. W trybie "interaction-only" widget jest niewidoczny,
+	   dopoki Cloudflare nie zazada klikniecia - odstep robi wtedy sam iframe. */
+	.k-nl-ts :global(iframe) {
+		margin-top: 12px;
 	}
 
 	/* Ponizej ~30rem przycisk schodzi pod pole - inaczej zostaje z niego kikut. */

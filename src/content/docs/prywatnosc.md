@@ -89,11 +89,18 @@ moim serwerze, a nie zewnętrzna platforma marketingowa; wiadomości doręcza Am
 Email Service w regionie Europa - Frankfurt. Rezygnacja jednym kliknięciem w stopce każdej
 wiadomości. Szczegóły opisuje [Regulamin](/regulamin).
 
+Formularz zapisu chroni przed automatami Cloudflare Turnstile. Jego skrypt ładuje się
+dopiero wtedy, gdy wejdziesz w formularz, a nie przy każdej odsłonie strony. Cloudflare
+sprawdza wtedy przeglądarkę i adres IP, żeby odróżnić człowieka od bota - podstawą jest
+mój prawnie uzasadniony interes (art. 6 ust. 1 lit. f RODO), czyli ochrona listy przed
+fałszywymi zapisami na cudze adresy. Zakres danych opisuje
+[Turnstile Privacy Addendum](https://www.cloudflare.com/turnstile-privacy-policy/).
+
 ## Komu przekazuję dane
 
 | Odbiorca | W jakim zakresie |
 | --- | --- |
-| Cloudflare | hosting, dostarczanie strony, pomiar bez cookies |
+| Cloudflare | hosting, dostarczanie strony, pomiar bez cookies, ochrona formularza przed botami (Turnstile) |
 | Google Ireland Limited | analityka i reklama, po wyrażeniu zgody |
 | Amazon Web Services EMEA SARL | wysyłka newslettera, region Frankfurt |
 
