@@ -204,6 +204,7 @@ const BENEFITS = [
 		let widget: string | undefined;
 		let czeka = false;
 		let przepusc = false;
+		let interakcja = false;
 		let submitter: HTMLElement | null = null;
 
 		const wyslij = () => {
@@ -282,6 +283,7 @@ const BENEFITS = [
 			if (!zdarzenie.persisted) return;
 			przepusc = false;
 			token = '';
+			interakcja = false;
 			const api = (window as unknown as { turnstile?: TurnstileApi }).turnstile;
 			if (api && widget) {
 				stan = 'laduje';
