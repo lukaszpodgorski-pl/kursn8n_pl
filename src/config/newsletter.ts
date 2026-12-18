@@ -34,7 +34,7 @@
  * jednak, ze KAZDY zapis konczy sie na `/blad-zapisu`.
  */
 export const TURNSTILE = {
-	sitekey: '',
+	sitekey: '0x4AAAAAAG1lWYEbGhhMHsRz',
 	/** Etykieta w statystykach Turnstile; bramka jej nie wymaga. */
 	action: 'newsletter',
 } as const;
