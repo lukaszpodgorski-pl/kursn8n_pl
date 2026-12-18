@@ -242,6 +242,9 @@ const BENEFITS = [
 						stan = 'gotowy';
 						wyslij();
 					},
+					'before-interactive-callback': () => {
+						interakcja = true;
+					},
 					'expired-callback': () => {
 						token = '';
 					},
@@ -265,7 +268,12 @@ const BENEFITS = [
 			submitter = zdarzenie.submitter;
 			form.setAttribute('aria-busy', 'true');
 			zaladuj();
-			window.setTimeout(wyslij, CZEKAJ_MS);
+			// Gdy Cloudflare poprosil o klikniecie, czekamy na czlowieka bez limitu:
+			// wyslanie bez tokenu skonczyloby sie odmowa bramki.
+			window.setTimeout(() => {
+				if (!interakcja) wyslij();
+				else form.removeAttribute('aria-busy');
+			}, CZEKAJ_MS);
 		});
 
 		// Powrot przyciskiem "wstecz" (bfcache): token jest jednorazowy i zostal
